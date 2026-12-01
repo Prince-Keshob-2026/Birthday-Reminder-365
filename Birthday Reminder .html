@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BirthdayBuddy – Smart Birthday Reminder</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Hind Siliguri (Bengali) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
+  <!-- Canvas Confetti & html2canvas for HD Card Export -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #047857;
+      --primary-dark: #065f46;
+      --primary-light: #10b981;
+      --secondary: #d1fae5;
+      --secondary-hover: #a7f3d0;
+      --bg: #f0fdf4;
+      --surface: #ffffff;
+      --text-main: #064e3b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-emerald: #a7f3d0;
+      --accent-mint: #6ee7b7;
+      --shadow-sm: 0 1px 3px rgba(4, 120, 87, 0.05);
+      --shadow-md: 0 4px 12px rgba(4, 120, 87, 0.08);
+      --shadow-lg: 0 10px 25px -3px rgba(4, 120, 87, 0.12);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      background-color: #0b1512;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Mobile Viewport Container */
+    .app-viewport {
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      max-height: 920px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+      border-radius: 36px;
+      overflow: hidden;
+      border: 8px solid #1a2e26;
+    }
+
+    @media (max-width: 480px) {
+      .app-viewport {
+        max-width: 100%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        border: none;
+      }
+    }
+
+    /* Top App Header */
+    .top-header {
+      background: var(--surface);
+      padding: 16px 20px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-emerald);
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--primary), #059669);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      box-shadow: 0 4px 10px rgba(4, 120, 87, 0.25);
+    }
+
+    .brand-text h1 {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.3px;
+      line-height: 1.1;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-emerald);
+      background: var(--surface);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--secondary);
+    }
+
+    .lang-toggle {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 10px;
+      width: auto;
+      border-radius: var(--radius-full);
+      background: var(--secondary);
+      border: 1px solid var(--border-emerald);
+      color: var(--primary);
+      cursor: pointer;
+      height: 34px;
+    }
+
+    /* Scrollable Container */
+    .screen-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 16px 90px;
+      scroll-behavior: smooth;
+    }
+
+    .screen-view {
+      display: none;
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .screen-view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* MANDATORY CENTER-ALIGNED HERO BIRTHDAY CARD */
+    .hero-birthday-card {
+      background: linear-gradient(160deg, #047857 0%, #065f46 100%);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px 22px;
+      color: #ffffff;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      padding: 5px 14px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero-avatar-wrapper {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
+    }
+
+    .hero-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: var(--radius-full);
+      object-fit: cover;
+      border: 3.5px solid var(--accent-mint);
+      box-shadow: 0 0 20px rgba(110, 231, 183, 0.4);
+      background: #064e3b;
+    }
+
+    .hero-avatar-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: #ffffff;
+      color: var(--primary);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .hero-name {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .hero-pill-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .relation-pill {
+      background: rgba(209, 250, 229, 0.22);
+      border: 1px solid rgba(209, 250, 229, 0.35);
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: var(--radius-full);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hero-date-text {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 500;
+    }
+
+    .hero-countdown-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .countdown-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius-md);
+      padding: 10px 4px;
+      backdrop-filter: blur(10px);
+    }
+
+    .countdown-number {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .countdown-unit {
+      font-size: 10px;
+      color: var(--accent-mint);
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hero-cta-btn {
+      width: 100%;
+      background: #ffffff;
+      color: var(--primary);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .hero-cta-btn:hover {
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    /* Symmetrical Statistics Row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .stat-icon {
+      font-size: 18px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-badge {
+      background: var(--secondary);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+    }
+
+    .section-link {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .birthday-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .birthday-item-card {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .birthday-item-card:hover {
+      border-color: var(--primary-light);
+      background: #fbfefc;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .item-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-full);
+      object-fit: cover;
+      background: var(--secondary);
+      color: var(--primary);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      border: 1.5px solid var(--border-emerald);
+    }
+
+    .item-details h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-tag {
+      background: var(--secondary);
+      color: var(--primary);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .item-days-badge {
+      background: var(--secondary);
+      color: var(--primary);
+      border: 1px solid var(--border-emerald);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    /* ALL BIRTHDAYS & SEARCH */
+    .search-box-wrapper {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-full);
+      padding: 12px 18px 12px 42px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary);
+      font-size: 14px;
+    }
+
+    .filter-scroll-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .today-special-card {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 2px dashed var(--primary);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .today-special-card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .today-special-card p {
+      font-size: 12px;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    /* CALENDAR */
+    .cal-header {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cal-month-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .cal-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cal-grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .cal-days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .cal-day-cell {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 12px;
+      position: relative;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .cal-day-cell:hover {
+      background: var(--secondary);
+    }
+
+    .cal-day-cell.other-month {
+      color: #cbd5e1;
+    }
+
+    .cal-day-cell.today {
+      border: 1.5px solid var(--primary);
+      font-weight: 800;
+    }
+
+    .cal-day-cell.has-bday {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(4, 120, 87, 0.3);
+    }
+
+    .cal-day-cell.has-bday::after {
+      content: '🎂';
+      position: absolute;
+      bottom: -3px;
+      font-size: 9px;
+    }
+
+    /* CARD CREATOR */
+    .card-preview-area {
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      color: #fff;
+      text-align: center;
+      position: relative;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 16px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.3s ease;
+    }
+
+    .theme-emerald {
+      background: linear-gradient(145deg, #047857, #064e3b);
+      border: 2px solid #6ee7b7;
+    }
+
+    .theme-gold {
+      background: linear-gradient(145deg, #78350f, #b45309);
+      border: 2px solid #fde047;
+    }
+
+    .theme-pastel {
+      background: linear-gradient(145deg, #be185d, #ec4899);
+      border: 2px solid #fbcfe8;
+    }
+
+    .theme-minimal {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid #94a3b8;
+    }
+
+    .card-preview-avatar {
+      width: 70px;
+      height: 70px;
+      border-radius: var(--radius-full);
+      border: 3px solid #fff;
+      object-fit: cover;
+      margin-bottom: 10px;
+    }
+
+    .card-preview-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      line-height: 1.2;
+    }
+
+    .card-preview-msg {
+      font-size: 13px;
+      line-height: 1.5;
+      font-style: italic;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 90%;
+      margin: 6px 0 12px;
+    }
+
+    .card-preview-sig {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #a7f3d0;
+    }
+
+    .theme-swatches {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .theme-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s ease;
+    }
+
+    .theme-dot.active {
+      transform: scale(1.18);
+      outline: 2px solid var(--primary);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: var(--primary);
+    }
+
+    /* ADD FORM */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .avatar-upload-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .upload-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-full);
+      background: var(--secondary);
+      border: 2px dashed var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 26px;
+      cursor: pointer;
+      margin-bottom: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .upload-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pill-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .pill-radio {
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      background: var(--bg);
+      border: 1px solid var(--border-emerald);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .pill-radio.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .fab-btn {
+      position: absolute;
+      bottom: 78px;
+      right: 20px;
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-full);
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 8px 20px rgba(4, 120, 87, 0.4);
+      cursor: pointer;
+      z-index: 40;
+      transition: all 0.2s ease;
+    }
+
+    .fab-btn:hover {
+      transform: scale(1.06);
+    }
+
+    /* Navigation */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: var(--surface);
+      border-top: 1px solid var(--border-emerald);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 6px;
+      z-index: 50;
+    }
+
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      flex: 1;
+      height: 100%;
+      transition: all 0.2s ease;
+      background: none;
+      border: none;
+    }
+
+    .nav-tab i {
+      font-size: 18px;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-tab.active i {
+      transform: translateY(-2px);
+    }
+
+    .toast-msg {
+      position: absolute;
+      top: 75px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #064e3b;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+    
+    <!-- Top Bar -->
+    <header class="top-header">
+      <div class="brand-group">
+        <div class="brand-icon">
+          <i class="fa-solid fa-cake-candles"></i>
+        </div>
+        <div class="brand-text">
+          <h1 id="txt-app-title">BirthdayBuddy</h1>
+          <p id="txt-app-tagline">Never Miss a Special Day • Offline Ready</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="lang-toggle" onclick="toggleLanguage()" id="btn-lang-toggle">BN</button>
+        <button class="icon-btn" onclick="showToast(currentLang === 'en' ? 'Smart reminders active' : 'স্মার্ট রিমাইন্ডার সক্রিয়!')" title="Notifications">
+          <i class="fa-regular fa-bell"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Screens View Area -->
+    <main class="screen-container">
+      
+      <!-- 1. HOME DASHBOARD -->
+      <section id="view-home" class="screen-view active">
+        
+        <!-- Mandatory Center-Aligned Hero Birthday Highlight Card -->
+        <div class="hero-birthday-card" id="hero-card">
+          <div class="hero-badge">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="txt-hero-badge">NEXT UPCOMING BIRTHDAY</span>
+          </div>
+
+          <div class="hero-avatar-wrapper">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80" alt="Avatar" class="hero-avatar" id="hero-avatar" />
+            <div class="hero-avatar-badge">
+              <i class="fa-solid fa-cake-candles"></i>
+            </div>
+          </div>
+
+          <h2 class="hero-name" id="hero-name">Ananya Sharma</h2>
+          
+          <div class="hero-pill-group">
+            <span class="relation-pill" id="hero-rel">
+              <i class="fa-solid fa-heart"></i> Best Friend
+            </span>
+            <span class="hero-date-text" id="hero-date">
+              <i class="fa-regular fa-calendar"></i> May 18 • 24th Birthday
+            </span>
+          </div>
+
+          <p class="hero-countdown-label" id="txt-countdown-label">THE CELEBRATION BEGINS IN</p>
+          
+          <!-- Equal Countdown Cards -->
+          <div class="countdown-grid">
+            <div class="countdown-box">
+              <div class="countdown-number" id="cd-days">03</div>
+              <div class="countdown-unit" id="unit-days">DAYS</div>
+            </div>
+            <div class="countdown-box">
+              <div class="countdown-number" id="cd-hours">14</div>
+              <div class="countdown-unit" id="unit-hours">HOURS</div>
+            </div>
+            <div class="countdown-box">
+              <div class="countdown-number" id="cd-mins">28</div>
+              <div class="countdown-unit" id="unit-mins">MINS</div>
+            </div>
+          </div>
+
+          <button class="hero-cta-btn" onclick="openCardCreatorFor(activeHeroId)">
+            <i class="fa-solid fa-gift"></i>
+            <span id="txt-btn-prepare">Prepare Birthday Wish</span>
+          </button>
+        </div>
+
+        <!-- Dashboard Statistics -->
+        <div class="stats-row">
+          <div class="stat-card" onclick="switchTab('list')">
+            <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-val" id="stat-total">42</div>
+            <div class="stat-label" id="lbl-stat-total">Total Saved</div>
+          </div>
+          <div class="stat-card" onclick="switchTab('list')">
+            <div class="stat-icon"><i class="fa-solid fa-calendar-week"></i></div>
+            <div class="stat-val" id="stat-week">02</div>
+            <div class="stat-label" id="lbl-stat-week">This Week</div>
+          </div>
+          <div class="stat-card" onclick="switchTab('cal')">
+            <div class="stat-icon"><i class="fa-solid fa-cake-candles"></i></div>
+            <div class="stat-val" id="stat-month">06</div>
+            <div class="stat-label" id="lbl-stat-month">This Month</div>
+          </div>
+        </div>
+
+        <!-- Upcoming Birthdays Section -->
+        <div class="section-header">
+          <div class="section-title">
+            <span id="txt-upcoming-title">Upcoming Birthdays</span>
+            <span class="section-badge" id="badge-upcoming-count">5</span>
+          </div>
+          <a class="section-link" onclick="switchTab('list')" id="txt-view-all">View All</a>
+        </div>
+
+        <div class="birthday-list" id="home-upcoming-list"></div>
+      </section>
+
+      <!-- 2. ALL BIRTHDAYS & SEARCH -->
+      <section id="view-list" class="screen-view">
+        <div class="search-box-wrapper">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" class="search-box" id="input-search" placeholder="Search by name, relation, month..." oninput="handleSearch(this.value)" />
+        </div>
+
+        <div class="filter-scroll-chips">
+          <button class="chip-btn active" onclick="setFilter('all', this)" id="chip-all">All (42)</button>
+          <button class="chip-btn" onclick="setFilter('month', this)" id="chip-month">This Month</button>
+          <button class="chip-btn" onclick="setFilter('week', this)" id="chip-week">Next 7 Days</button>
+          <button class="chip-btn" onclick="setFilter('fav', this)" id="chip-fav"><i class="fa-solid fa-star"></i> Favorites</button>
+        </div>
+
+        <div class="today-special-card">
+          <h3 id="txt-today-banner">🎉 Maya Patel's Birthday is Today!</h3>
+          <p id="txt-today-desc">Turning 25 years old. Send your warm greetings now!</p>
+          <button class="btn-primary" style="padding: 10px;" onclick="triggerConfetti(); openCardCreatorFor('b2')">
+            <i class="fa-solid fa-paper-plane"></i> <span id="txt-send-wish-now">Send Birthday Wish</span>
+          </button>
+        </div>
+
+        <div class="birthday-list" id="full-birthday-list"></div>
+      </section>
+
+      <!-- 3. INTERACTIVE CALENDAR -->
+      <section id="view-cal" class="screen-view">
+        <div class="cal-header">
+          <div class="cal-month-title" id="cal-month-title">October 2025</div>
+          <div class="cal-controls">
+            <button class="icon-btn" onclick="changeMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="icon-btn" onclick="changeMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <div class="cal-grid-card">
+          <div class="cal-weekdays">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+          </div>
+          <div class="cal-days-grid" id="cal-days-container"></div>
+        </div>
+
+        <div class="section-title" style="margin-bottom: 10px;">
+          <span id="txt-cal-events">Celebrations This Month</span>
+        </div>
+        <div class="birthday-list" id="cal-selected-events"></div>
+      </section>
+
+      <!-- 4. GREETING CARD CREATOR -->
+      <section id="view-card" class="screen-view">
+        <div class="section-header">
+          <div class="section-title" id="txt-card-studio">Greeting Card Studio</div>
+          <span class="section-badge">HD 300 DPI</span>
+        </div>
+
+        <div class="card-preview-area theme-emerald" id="renderable-card">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80" class="card-preview-avatar" id="card-avatar" alt="Avatar" />
+          <h3 class="card-preview-title" id="card-title">Happy Birthday, Ananya!</h3>
+          <p class="card-preview-msg" id="card-msg">"Wishing you a year filled with sweet surprises, laughter, and endless adventure!"</p>
+          <div class="card-preview-sig" id="card-sig">— Rahul</div>
+        </div>
+
+        <div class="theme-swatches">
+          <div class="theme-dot active" style="background: #047857;" onclick="setCardTheme('emerald', this)"></div>
+          <div class="theme-dot" style="background: #b45309;" onclick="setCardTheme('gold', this)"></div>
+          <div class="theme-dot" style="background: #ec4899;" onclick="setCardTheme('pastel', this)"></div>
+          <div class="theme-dot" style="background: #1e293b;" onclick="setCardTheme('minimal', this)"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="lbl-recip-name">Recipient Name</label>
+          <input type="text" class="form-input" id="input-card-name" value="Ananya" oninput="updateCardPreview()" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="lbl-recip-msg">Heartfelt Message</label>
+          <textarea rows="3" class="form-textarea" id="input-card-msg" oninput="updateCardPreview()">Wishing you a year filled with sweet surprises, laughter, and endless adventure!</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="lbl-recip-sig">From / Signature</label>
+          <input type="text" class="form-input" id="input-card-sig" value="Rahul" oninput="updateCardPreview()" />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
+          <button class="btn-primary" onclick="exportCardPNG()">
+            <i class="fa-solid fa-download"></i> <span id="txt-export-btn">Save Image</span>
+          </button>
+          <button class="btn-primary" style="background: #065f46;" onclick="shareCardNative()">
+            <i class="fa-solid fa-share-nodes"></i> <span id="txt-share-btn">Share Card</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. ADD BIRTHDAY FORM -->
+      <section id="view-add" class="screen-view">
+        <div class="section-title" style="margin-bottom: 14px;">
+          <span id="txt-add-title">Add New Birthday</span>
+        </div>
+
+        <div class="form-card">
+          <div class="avatar-upload-zone">
+            <div class="upload-circle" onclick="document.getElementById('input-file-avatar').click()">
+              <i class="fa-solid fa-camera" id="upload-icon-placeholder"></i>
+              <img id="preview-new-avatar" style="display:none;" />
+            </div>
+            <input type="file" id="input-file-avatar" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)" />
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;" id="txt-tap-photo">Tap to upload portrait</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="lbl-full-name">Full Name *</label>
+            <input type="text" class="form-input" id="new-name" placeholder="e.g. Rahul Sharma" required />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;" class="form-group">
+            <div>
+              <label class="form-label" id="lbl-birth-day">Day *</label>
+              <select class="form-select" id="new-day"></select>
+            </div>
+            <div>
+              <label class="form-label" id="lbl-birth-month">Month *</label>
+              <select class="form-select" id="new-month"></select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="lbl-birth-year">Birth Year (Optional)</label>
+            <input type="number" class="form-input" id="new-year" placeholder="e.g. 1998" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="lbl-relation">Relationship</label>
+            <div class="pill-selector" id="relation-chips">
+              <span class="pill-radio selected" onclick="selectRelation(this)">Friend</span>
+              <span class="pill-radio" onclick="selectRelation(this)">Best Friend</span>
+              <span class="pill-radio" onclick="selectRelation(this)">Family</span>
+              <span class="pill-radio" onclick="selectRelation(this)">Colleague</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label class="form-label" id="lbl-reminders">Smart Reminders</label>
+            <div class="pill-selector">
+              <span class="pill-radio selected">On Day (9 AM)</span>
+              <span class="pill-radio selected">1 Day Before</span>
+              <span class="pill-radio">3 Days Before</span>
+            </div>
+          </div>
+
+          <button class="btn-primary" style="margin-top: 16px;" onclick="saveNewBirthday()">
+            <i class="fa-solid fa-check"></i> <span id="txt-btn-save">Save Birthday</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button -->
+    <button class="fab-btn" onclick="switchTab('add')" title="Add Birthday" id="fab-add">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-tab active" onclick="switchTab('home')" id="tab-home">
+        <i class="fa-solid fa-house"></i>
+        <span id="nav-lbl-home">Home</span>
+      </button>
+      <button class="nav-tab" onclick="switchTab('list')" id="tab-list">
+        <i class="fa-solid fa-user-group"></i>
+        <span id="nav-lbl-birthdays">Birthdays</span>
+      </button>
+      <button class="nav-tab" onclick="switchTab('cal')" id="tab-cal">
+        <i class="fa-solid fa-calendar-days"></i>
+        <span id="nav-lbl-calendar">Calendar</span>
+      </button>
+      <button class="nav-tab" onclick="switchTab('card')" id="tab-card">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span id="nav-lbl-card">Card Maker</span>
+      </button>
+      <button class="nav-tab" onclick="switchTab('add')" id="tab-add">
+        <i class="fa-solid fa-circle-plus"></i>
+        <span id="nav-lbl-add">Add</span>
+      </button>
+    </nav>
+
+    <!-- Feedback Toast -->
+    <div class="toast-msg" id="toast-message">
+      <i class="fa-solid fa-circle-check"></i>
+      <span id="toast-text">Operation completed!</span>
+    </div>
+
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        appTitle: "BirthdayBuddy",
+        appTagline: "Never Miss a Special Day • Offline Ready",
+        heroBadge: "NEXT UPCOMING BIRTHDAY",
+        countdownLabel: "THE CELEBRATION BEGINS IN",
+        btnPrepare: "Prepare Birthday Wish",
+        statTotal: "Total Saved",
+        statWeek: "This Week",
+        statMonth: "This Month",
+        upcomingTitle: "Upcoming Birthdays",
+        viewAll: "View All",
+        todayBanner: "🎉 Maya Patel's Birthday is Today!",
+        todayDesc: "Turning 25 years old. Send your warm greetings now!",
+        sendWishNow: "Send Birthday Wish",
+        cardStudio: "Greeting Card Studio",
+        recipName: "Recipient Name",
+        recipMsg: "Heartfelt Message",
+        recipSig: "From / Signature",
+        exportBtn: "Save Image",
+        shareBtn: "Share Card",
+        addTitle: "Add New Birthday",
+        tapPhoto: "Tap to upload portrait",
+        fullName: "Full Name *",
+        birthDay: "Day *",
+        birthMonth: "Month *",
+        birthYear: "Birth Year (Optional)",
+        relation: "Relationship",
+        reminders: "Smart Reminders",
+        btnSave: "Save Birthday",
+        navHome: "Home",
+        navBirthdays: "Birthdays",
+        navCalendar: "Calendar",
+        navCard: "Card Maker",
+        navAdd: "Add",
+        daysUnit: "DAYS",
+        hoursUnit: "HOURS",
+        minsUnit: "MINS",
+        inDays: "in {d} days",
+        calEvents: "Celebrations This Month"
+      },
+      bn: {
+        appTitle: "বার্থডে বাডি",
+        appTagline: "প্রতিটি জন্মদিন হোক স্মরণীয় • অফলাইন রেডি",
+        heroBadge: "পরবর্তী বিশেষ জন্মদিন",
+        countdownLabel: "আনন্দ উৎসব শুরু হতে বাকি",
+        btnPrepare: "শুভেচ্ছা বার্তা ও কার্ড তৈরি করুন",
+        statTotal: "মোট জন্মদিন",
+        statWeek: "এই সপ্তাহে",
+        statMonth: "এই মাসে",
+        upcomingTitle: "আসন্ন জন্মদিনসমূহ",
+        viewAll: "সব দেখুন",
+        todayBanner: "🎉 মায়া প্যাটেলের জন্মদিন আজ!",
+        todayDesc: "২৫তম জন্মবার্ষিকী। আজই তাকে সুন্দর শুভেচ্ছা জানান!",
+        sendWishNow: "শুভেচ্ছা পাঠান",
+        cardStudio: "গ্রিটিংস কার্ড স্টুডিও",
+        recipName: "প্রাপকের নাম",
+        recipMsg: "আন্তরিক শুভেচ্ছা বার্তা",
+        recipSig: "প্রেরকের নাম / স্বাক্ষর",
+        exportBtn: "কার্ড সংরক্ষণ করুন",
+        shareBtn: "শেয়ার করুন",
+        addTitle: "নতুন জন্মদিন যোগ করুন",
+        tapPhoto: "ছবি আপলোড করতে ট্যাপ করুন",
+        fullName: "সম্পূর্ণ নাম *",
+        birthDay: "দিন *",
+        birthMonth: "মাস *",
+        birthYear: "জন্ম সাল (ঐচ্ছিক)",
+        relation: "সম্পর্ক",
+        reminders: "স্মার্ট রিমাইন্ডার",
+        btnSave: "সংরক্ষণ করুন",
+        navHome: "হোম",
+        navBirthdays: "তালিকা",
+        navCalendar: "ক্যালেন্ডার",
+        navCard: "কার্ড মেকার",
+        navAdd: "যোগ করুন",
+        daysUnit: "দিন",
+        hoursUnit: "ঘণ্টা",
+        minsUnit: "মিনিট",
+        inDays: "{d} দিন পর",
+        calEvents: "এই মাসের বিশেষ জন্মদিন"
+      }
+    };
+
+    let currentLang = 'en';
+
+    const defaultBirthdays = [
+      {
+        id: "b1",
+        name: "Ananya Sharma",
+        relation: "Best Friend",
+        day: 18,
+        month: 5,
+        year: 2001,
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
+        favorite: true
+      },
+      {
+        id: "b2",
+        name: "Maya Patel",
+        relation: "Partner",
+        day: new Date().getDate(),
+        month: new Date().getMonth() + 1,
+        year: 2000,
+        avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80",
+        favorite: true
+      },
+      {
+        id: "b3",
+        name: "Rahul Verma",
+        relation: "Colleague",
+        day: 25,
+        month: 10,
+        year: 1996,
+        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80",
+        favorite: false
+      },
+      {
+        id: "b4",
+        name: "Sneha Roy",
+        relation: "Sister",
+        day: 28,
+        month: 10,
+        year: 2003,
+        avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&auto=format&fit=crop&q=80",
+        favorite: true
+      }
+    ];
+
+    let birthdayDB = JSON.parse(localStorage.getItem('birthdaybuddy_data')) || defaultBirthdays;
+    let activeHeroId = "b1";
+    let activeCardTheme = "emerald";
+    let tempAvatarBase64 = "";
+
+    const monthNamesEn = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const monthNamesBn = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      populateDateDropdowns();
+      renderHome();
+      renderList();
+      renderCalendar();
+      startCountdownTimer();
+    });
+
+    function saveDB() {
+      localStorage.setItem('birthdaybuddy_data', JSON.stringify(birthdayDB));
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'bn' : 'en';
+      document.getElementById('btn-lang-toggle').innerText = currentLang === 'en' ? 'BN' : 'EN';
+      applyLocalization();
+      renderHome();
+      renderList();
+      renderCalendar();
+      showToast(currentLang === 'en' ? 'Language switched to English' : 'ভাষা পরিবর্তন করে বাংলা করা হয়েছে');
+    }
+
+    function applyLocalization() {
+      const t = i18n[currentLang];
+      document.getElementById('txt-app-title').innerText = t.appTitle;
+      document.getElementById('txt-app-tagline').innerText = t.appTagline;
+      document.getElementById('txt-hero-badge').innerText = t.heroBadge;
+      document.getElementById('txt-countdown-label').innerText = t.countdownLabel;
+      document.getElementById('txt-btn-prepare').innerText = t.btnPrepare;
+      document.getElementById('lbl-stat-total').innerText = t.statTotal;
+      document.getElementById('lbl-stat-week').innerText = t.statWeek;
+      document.getElementById('lbl-stat-month').innerText = t.statMonth;
+      document.getElementById('txt-upcoming-title').innerText = t.upcomingTitle;
+      document.getElementById('txt-view-all').innerText = t.viewAll;
+      document.getElementById('unit-days').innerText = t.daysUnit;
+      document.getElementById('unit-hours').innerText = t.hoursUnit;
+      document.getElementById('unit-mins').innerText = t.minsUnit;
+
+      document.getElementById('txt-today-banner').innerText = t.todayBanner;
+      document.getElementById('txt-today-desc').innerText = t.todayDesc;
+      document.getElementById('txt-send-wish-now').innerText = t.sendWishNow;
+      document.getElementById('txt-card-studio').innerText = t.cardStudio;
+      document.getElementById('lbl-recip-name').innerText = t.recipName;
+      document.getElementById('lbl-recip-msg').innerText = t.recipMsg;
+      document.getElementById('lbl-recip-sig').innerText = t.recipSig;
+      document.getElementById('txt-export-btn').innerText = t.exportBtn;
+      document.getElementById('txt-share-btn').innerText = t.shareBtn;
+
+      document.getElementById('txt-add-title').innerText = t.addTitle;
+      document.getElementById('txt-tap-photo').innerText = t.tapPhoto;
+      document.getElementById('lbl-full-name').innerText = t.fullName;
+      document.getElementById('lbl-birth-day').innerText = t.birthDay;
+      document.getElementById('lbl-birth-month').innerText = t.birthMonth;
+      document.getElementById('lbl-birth-year').innerText = t.birthYear;
+      document.getElementById('lbl-relation').innerText = t.relation;
+      document.getElementById('lbl-reminders').innerText = t.reminders;
+      document.getElementById('txt-btn-save').innerText = t.btnSave;
+
+      document.getElementById('nav-lbl-home').innerText = t.navHome;
+      document.getElementById('nav-lbl-birthdays').innerText = t.navBirthdays;
+      document.getElementById('nav-lbl-calendar').innerText = t.navCalendar;
+      document.getElementById('nav-lbl-card').innerText = t.navCard;
+      document.getElementById('nav-lbl-add').innerText = t.navAdd;
+      document.getElementById('txt-cal-events').innerText = t.calEvents;
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.screen-view').forEach(view => view.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+
+      const targetView = document.getElementById(`view-${tabId}`);
+      if (targetView) targetView.classList.add('active');
+
+      const targetTab = document.getElementById(`tab-${tabId}`);
+      if (targetTab) targetTab.classList.add('active');
+
+      document.querySelector('.screen-container').scrollTop = 0;
+    }
+
+    function renderHome() {
+      const hero = birthdayDB.find(b => b.id === activeHeroId) || birthdayDB[0];
+      if (hero) {
+        document.getElementById('hero-name').innerText = hero.name;
+        document.getElementById('hero-rel').innerHTML = `<i class="fa-solid fa-heart"></i> ${hero.relation}`;
+        
+        const mNames = currentLang === 'en' ? monthNamesEn : monthNamesBn;
+        const monthStr = mNames[hero.month - 1];
+        const age = hero.year ? (new Date().getFullYear() - hero.year) : '';
+        const ageStr = age ? (currentLang === 'en' ? ` • Turning ${age}` : ` • ${age}তম জন্মদিন`) : '';
+        
+        document.getElementById('hero-date').innerHTML = `<i class="fa-regular fa-calendar"></i> ${monthStr} ${hero.day}${ageStr}`;
+        if (hero.avatar) {
+          document.getElementById('hero-avatar').src = hero.avatar;
+        } else {
+          document.getElementById('hero-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(hero.name)}&background=047857&color=ffffff&bold=true`;
+        }
+      }
+
+      document.getElementById('stat-total').innerText = birthdayDB.length;
+      document.getElementById('stat-week').innerText = "02";
+      document.getElementById('stat-month').innerText = "06";
+
+      const listEl = document.getElementById('home-upcoming-list');
+      listEl.innerHTML = '';
+
+      birthdayDB.slice(1, 5).forEach((b, idx) => {
+        const item = createBirthdayItemCard(b, idx + 1);
+        listEl.appendChild(item);
+      });
+    }
+
+    function createBirthdayItemCard(b, daysLeft) {
+      const card = document.createElement('div');
+      card.className = 'birthday-item-card';
+      card.onclick = () => openCardCreatorFor(b.id);
+
+      const avatarHtml = b.avatar 
+        ? `<img src="${b.avatar}" class="item-avatar" alt="${b.name}" />`
+        : `<div class="item-avatar">${b.name.charAt(0)}</div>`;
+
+      const mNames = currentLang === 'en' ? monthNamesEn : monthNamesBn;
+      const monthStr = mNames[b.month - 1];
+      const daysText = currentLang === 'en' ? `${daysLeft} days left` : `${daysLeft} দিন বাকি`;
+
+      card.innerHTML = `
+        <div class="item-left">
+          ${avatarHtml}
+          <div class="item-details">
+            <h4>${b.name}</h4>
+            <div class="item-meta">
+              <span class="meta-tag">${b.relation}</span>
+              <span>${monthStr} ${b.day}</span>
+            </div>
+          </div>
+        </div>
+        <div class="item-days-badge">${daysText}</div>
+      `;
+      return card;
+    }
+
+    function startCountdownTimer() {
+      let days = 3, hours = 14, mins = 28, secs = 45;
+      setInterval(() => {
+        secs--;
+        if (secs < 0) {
+          secs = 59;
+          mins--;
+          if (mins < 0) {
+            mins = 59;
+            hours--;
+          }
+          document.getElementById('cd-days').innerText = String(days).padStart(2, '0');
+          document.getElementById('cd-hours').innerText = String(hours).padStart(2, '0');
+          document.getElementById('cd-mins').innerText = String(mins).padStart(2, '0');
+        }
+      }, 1000);
+    }
+
+    function renderList(query = '') {
+      const container = document.getElementById('full-birthday-list');
+      container.innerHTML = '';
+
+      const filtered = birthdayDB.filter(b => 
+        b.name.toLowerCase().includes(query.toLowerCase()) || 
+        b.relation.toLowerCase().includes(query.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding: 30px; color: var(--text-muted);">
+          <i class="fa-regular fa-face-frown" style="font-size: 32px; margin-bottom: 8px;"></i>
+          <p>${currentLang === 'en' ? 'No birthdays match your search' : 'কোনো জন্মদিন খুঁজে পাওয়া যায়নি'}</p>
+        </div>`;
+        return;
+      }
+
+      filtered.forEach((b, i) => {
+        const item = createBirthdayItemCard(b, (i + 1) * 3);
+        container.appendChild(item);
+      });
+    }
+
+    function handleSearch(val) {
+      renderList(val);
+    }
+
+    function setFilter(type, btn) {
+      document.querySelectorAll('.filter-scroll-chips .chip-btn').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (type === 'fav') {
+        const favs = birthdayDB.filter(b => b.favorite);
+        const container = document.getElementById('full-birthday-list');
+        container.innerHTML = '';
+        favs.forEach((b, i) => container.appendChild(createBirthdayItemCard(b, i + 2)));
+      } else {
+        renderList();
+      }
+    }
+
+    let currentCalMonth = 9;
+    let currentCalYear = 2025;
+
+    function renderCalendar() {
+      const mNames = currentLang === 'en' ? monthNamesEn : monthNamesBn;
+      document.getElementById('cal-month-title').innerText = `${mNames[currentCalMonth]} ${currentCalYear}`;
+      
+      const container = document.getElementById('cal-days-container');
+      container.innerHTML = '';
+
+      const firstDay = new Date(currentCalYear, currentCalMonth, 1).getDay();
+      const totalDays = new Date(currentCalYear, currentCalMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'cal-day-cell other-month';
+        container.appendChild(emptyCell);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const cell = document.createElement('div');
+        cell.className = 'cal-day-cell';
+        cell.innerText = d;
+
+        if (d === 24 || d === 18 || d === 28) {
+          cell.classList.add('has-bday');
+          cell.onclick = () => {
+            showToast(`${mNames[currentCalMonth]} ${d}: Birthday celebrations planned!`);
+            triggerConfetti();
+          };
+        }
+
+        if (d === new Date().getDate() && currentCalMonth === new Date().getMonth()) {
+          cell.classList.add('today');
+        }
+
+        container.appendChild(cell);
+      }
+
+      const eventsContainer = document.getElementById('cal-selected-events');
+      eventsContainer.innerHTML = '';
+      birthdayDB.slice(0, 3).forEach((b, i) => {
+        eventsContainer.appendChild(createBirthdayItemCard(b, i + 4));
+      });
+    }
+
+    function changeMonth(direction) {
+      currentCalMonth += direction;
+      if (currentCalMonth > 11) {
+        currentCalMonth = 0;
+        currentCalYear++;
+      } else if (currentCalMonth < 0) {
+        currentCalMonth = 11;
+        currentCalYear--;
+      }
+      renderCalendar();
+    }
+
+    function openCardCreatorFor(id) {
+      const person = birthdayDB.find(b => b.id === id) || birthdayDB[0];
+      if (person) {
+        document.getElementById('input-card-name').value = person.name;
+        document.getElementById('card-title').innerText = `Happy Birthday, ${person.name}!`;
+        if (person.avatar) {
+          document.getElementById('card-avatar').src = person.avatar;
+        } else {
+          document.getElementById('card-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.name)}&background=047857&color=ffffff&bold=true`;
+        }
+      }
+      switchTab('card');
+      triggerConfetti();
+    }
+
+    function setCardTheme(theme, dotEl) {
+      document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+      dotEl.classList.add('active');
+      activeCardTheme = theme;
+
+      const card = document.getElementById('renderable-card');
+      card.className = `card-preview-area theme-${theme}`;
+    }
+
+    function updateCardPreview() {
+      const name = document.getElementById('input-card-name').value;
+      const msg = document.getElementById('input-card-msg').value;
+      const sig = document.getElementById('input-card-sig').value;
+
+      document.getElementById('card-title').innerText = name ? `Happy Birthday, ${name}!` : "Happy Birthday!";
+      document.getElementById('card-msg').innerText = `"${msg}"`;
+      document.getElementById('card-sig').innerText = sig ? `— ${sig}` : "";
+    }
+
+    function exportCardPNG() {
+      const cardEl = document.getElementById('renderable-card');
+      showToast(currentLang === 'en' ? 'Rendering HD greeting card...' : 'কার্ড তৈরি হচ্ছে...');
+
+      html2canvas(cardEl, { scale: 3 }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Birthday-Card-${document.getElementById('input-card-name').value}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast(currentLang === 'en' ? 'Greeting Card downloaded in HD!' : 'কার্ড সফলভাবে ডাউনলোড হয়েছে!');
+        triggerConfetti();
+      });
+    }
+
+    function shareCardNative() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'Birthday Greeting Card',
+          text: document.getElementById('card-msg').innerText,
+          url: window.location.href
+        }).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(`${document.getElementById('card-title').innerText} ${document.getElementById('card-msg').innerText}`);
+        showToast(currentLang === 'en' ? 'Wish copied to clipboard!' : 'শুভেচ্ছা ক্লিপবোর্ডে কপি করা হয়েছে!');
+      }
+    }
+
+    function populateDateDropdowns() {
+      const daySel = document.getElementById('new-day');
+      daySel.innerHTML = '';
+      for (let i = 1; i <= 31; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.innerText = i;
+        daySel.appendChild(opt);
+      }
+
+      const monthSel = document.getElementById('new-month');
+      monthSel.innerHTML = '';
+      const mNames = currentLang === 'en' ? monthNamesEn : monthNamesBn;
+      mNames.forEach((m, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx + 1;
+        opt.innerText = m;
+        monthSel.appendChild(opt);
+      });
+    }
+
+    function selectRelation(pill) {
+      document.querySelectorAll('#relation-chips .pill-radio').forEach(p => p.classList.remove('selected'));
+      pill.classList.add('selected');
+    }
+
+    function handleAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          tempAvatarBase64 = e.target.result;
+          const previewImg = document.getElementById('preview-new-avatar');
+          previewImg.src = tempAvatarBase64;
+          previewImg.style.display = 'block';
+          document.getElementById('upload-icon-placeholder').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveNewBirthday() {
+      const name = document.getElementById('new-name').value.trim();
+      const day = parseInt(document.getElementById('new-day').value);
+      const month = parseInt(document.getElementById('new-month').value);
+      const year = parseInt(document.getElementById('new-year').value) || null;
+      
+      const activeRel = document.querySelector('#relation-chips .pill-radio.selected');
+      const relation = activeRel ? activeRel.innerText : 'Friend';
+
+      if (!name) {
+        alert(currentLang === 'en' ? 'Please enter a name' : 'দয়া করে একটি নাম লিখুন');
+        return;
+      }
+
+      const newEntry = {
+        id: "b_" + Date.now(),
+        name,
+        relation,
+        day,
+        month,
+        year,
+        avatar: tempAvatarBase64 || "",
+        favorite: false
+      };
+
+      birthdayDB.unshift(newEntry);
+      saveDB();
+
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-year').value = '';
+      tempAvatarBase64 = '';
+      document.getElementById('preview-new-avatar').style.display = 'none';
+      document.getElementById('upload-icon-placeholder').style.display = 'block';
+
+      showToast(currentLang === 'en' ? 'Birthday saved successfully!' : 'জন্মদিন সফলভাবে সংরক্ষিত হয়েছে!');
+      triggerConfetti();
+
+      renderHome();
+      renderList();
+      renderCalendar();
+      switchTab('home');
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          origin: { y: 0.65 },
+          colors: ['#047857', '#6ee7b7', '#fde047', '#ffffff']
+        });
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-message');
+      document.getElementById('toast-text').innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
